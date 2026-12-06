@@ -30,16 +30,21 @@ jobs:
       language: rust
 
   docs:
-    if: github.ref == 'refs/heads/main'
+    # docs.yml's GitHub Pages job asks for pages and id-token write, and
+    # GitHub checks that at startup even though host: cloudflare skips
+    # the job; the repository default would grant write to everything.
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
     uses: sebastienrousseau/pipelines/.github/workflows/docs.yml@main
     with:
       type: rust
-      # Writes a CNAME file into the Pages artifact. Without it the
-      # deployed site carries no custom domain, and doc.sitemap-gen.co
-      # served a GitHub 404 even though the repository's Pages settings
-      # named that domain -- the artifact is what actually binds it.
-      cname: doc.sitemap-gen.co
-      redirect-crate: sitemap-gen
+      redirect-crate: sitemap_gen
+      host: cloudflare
+      domain: docs.sitemap-gen.co
+    secrets: inherit
 
   # Every version-bearing file must name Cargo.toml's version, so a tag
   # can never again ship with the previous one (see the script).

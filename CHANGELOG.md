@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The API docs move to docs.sitemap-gen.co**, on Cloudflare Workers
+  instead of GitHub Pages, through the shared `docs.yml` with `host:
+  cloudflare`. `/` and `/sitemap_gen` answer with a 301 to
+  `/sitemap_gen/index.html`, every page gets security headers, a missing
+  page gets a 404 status, and doc.sitemap-gen.co answers with a 301 to
+  the same path on docs.sitemap-gen.co.
+
 ## [0.0.8] - 2026-11-22
 
 ### Added
