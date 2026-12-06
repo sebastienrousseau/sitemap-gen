@@ -12,7 +12,7 @@ description = """
 A robust Rust library designed for efficient generation and optimization of sitemaps, supporting various formats and customizations.
 """
 homepage = "https://sitemap-gen.co/"
-documentation = "https://doc.sitemap-gen.co/sitemap_gen/"
+documentation = "https://docs.sitemap-gen.co/sitemap_gen/"
 repository = "https://github.com/sebastienrousseau/sitemap-gen"
 readme = "README.md"
 build = "build.rs"
