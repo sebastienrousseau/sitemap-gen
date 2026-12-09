@@ -15,6 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/sitemap_gen/index.html`, every page gets security headers, a missing
   page gets a 404 status, and doc.sitemap-gen.co answers with a 301 to
   the same path on docs.sitemap-gen.co.
+- `dtt` 0.0.15, with its default `serde` feature off: sitemap-gen never
+  serialised dates, and the feature was the only route by which
+  `serde_json` reached a runtime build.
+
+### Security
+
+- `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650,
+  RUSTSEC-2026-0659), now only a dev-dependency through `criterion`;
+  `serde` 1.0.230, off the yanked 1.0.229.
+- `deny.toml` allows `Unicode-3.0` (the ICU crates under `url`) and
+  drops the unused `Unicode-DFS-2016`, so `cargo deny check` passes.
 
 ## [0.0.8] - 2026-11-22
 
