@@ -52,7 +52,7 @@ log = "0.4"
 regex = "1.11"
 thiserror = "2.0"
 url = "2.5"
-oxml = { version = "0.0.13", default-features = false, features = ["std"] }
+oxml = { version = "=0.0.22", default-features = false, features = ["std"] }
 # Optional: `gzip` compresses sitemaps and indexes for `.xml.gz` files.
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"], optional = true }
 
