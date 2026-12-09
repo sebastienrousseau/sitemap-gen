@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **oxml 0.0.22, pinned exactly** (was 0.0.13). It fixes
+  GHSA-ccjf-58vf-f66c (fixed in 0.0.21: entity references in
+  `<!ATTLIST>` defaults took exponential time or overflowed the stack,
+  and entity expansion was quadratic) and GHSA-jxm2-mmgm-ggm5 (fixed in
+  0.0.22: the streaming reader's memory grew with the number of distinct
+  names). The `=0.0.22` requirement keeps every affected release, 0.0.4
+  to 0.0.21, from resolving. sitemap-gen builds documents and serialises
+  them; none of the APIs oxml changed in between needed a code change.
 - `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650,
   RUSTSEC-2026-0659), now only a dev-dependency through `criterion`;
   `serde` 1.0.230, off the yanked 1.0.229.
