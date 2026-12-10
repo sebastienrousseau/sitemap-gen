@@ -74,10 +74,14 @@ fn write_output_example() -> Result<(), SitemapError> {
     println!("---------------------------------------------");
 
     let xml_content = "<sitemap>...</sitemap>"; // Simulated XML content
-    let output_file = "sitemap.xml"; // Simulated output file
-    write_output(xml_content, output_file)?;
+                                                // The temporary directory, so running the example leaves nothing
+                                                // in the working tree.
+    let output_file =
+        std::env::temp_dir().join("sitemap-gen-example.xml");
+    let output_file = output_file.to_string_lossy();
+    write_output(xml_content, &output_file)?;
 
-    println!("    ✅ Sitemap XML written to file successfully.");
+    println!("    ✅ Sitemap XML written to {output_file}.");
     Ok(())
 }
 
