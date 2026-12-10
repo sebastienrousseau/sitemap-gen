@@ -7,8 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.9] - 2026-12-10
+
+0.0.8 was never tagged or published, so this is the first release on
+crates.io since 0.0.7 and carries the changes listed under 0.0.8 too.
+
+### Added
+
+- `examples/index_example.rs`: 120,000 URLs split into three sitemaps
+  and a sitemap index, then one sitemap's `lastmod` refreshed in place;
+  with `--features gzip` it also prints each file's `.xml.gz` size.
+- A terminal demo of the examples (`.github/demo.tape`, `make demo`),
+  shown in the README from cloudcdn.pro.
+- Release pages in the family's shape: the `release-page` job in
+  `release.yml` attaches the `.crate` crates.io serves (checked against
+  the registry checksum and the tagged commit), CycloneDX SBOMs, a
+  `.sha256` file and build provenance for every asset, and writes
+  Highlights from `docs/release-notes/<version>.md`, What's Changed,
+  the SHA-256 of every asset and the Full Changelog link.
+  `scripts/test-release-page.py` runs those steps against stubs in CI.
+- `scripts/verify-release-versions.sh` and the "Release versions" CI
+  job: Cargo.lock, the oxml pin, the changelog, the release notes, the
+  install snippets and every MSRV statement must agree with
+  `Cargo.toml`.
+- An `MSRV (1.89.0)` CI job, and an OpenSSF Scorecard workflow.
+- `docs/POLICIES.md`, `docs/COMPARISON.md`, `docs/BENCHMARKS.md` and
+  `docs/release-notes/0.0.9.md`.
+
 ### Changed
 
+- **The README is rewritten to the family standard** and now matches
+  the code. It no longer claims news, image and video sitemaps,
+  sitemap validation or "optimisation", none of which exist, nor Rust
+  1.56 (the floor is 1.89.0); every image loads from cloudcdn.pro.
+- `unsafe_code` is `forbid` instead of `allow`; the crate has no
+  unsafe code.
+- A manual run of the release workflow is always a dry run. The shared
+  pipelines workflows are pinned by commit instead of `@main`.
+- `lib_example` and `error_example` demonstrate a URL error with input
+  `Url::parse` really rejects (`htp:/example.com` parses), and
+  `utils_example` writes to the temporary directory instead of the
+  working directory.
 - **The API docs move to docs.sitemap-gen.co**, on Cloudflare Workers
   instead of GitHub Pages, through the shared `docs.yml` with `host:
   cloudflare`. `/` and `/sitemap_gen` answer with a 301 to
@@ -18,6 +57,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dtt` 0.0.15, with its default `serde` feature off: sitemap-gen never
   serialised dates, and the feature was the only route by which
   `serde_json` reached a runtime build.
+
+### Removed
+
+- `TEMPLATE.md`, an unreferenced README draft with a broken logo URL.
+- Six `cargo audit` ignores for crates no longer in `Cargo.lock`
+  (`bincode`, `fxhash`, `number_prefix`, `paste`, `proc-macro-error2`,
+  `yaml-rust`).
 
 ### Security
 
@@ -29,6 +75,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   names). The `=0.0.22` requirement keeps every affected release, 0.0.4
   to 0.0.21, from resolving. sitemap-gen builds documents and serialises
   them; none of the APIs oxml changed in between needed a code change.
+  Neither advisory was reachable through sitemap-gen: both are in
+  oxml's parser and streaming reader, which sitemap-gen never calls.
+  The pin keeps affected releases out of dependents' lockfiles.
 - `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650,
   RUSTSEC-2026-0659), now only a dev-dependency through `criterion`;
   `serde` 1.0.230, off the yanked 1.0.229.
@@ -36,6 +85,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drops the unused `Unicode-DFS-2016`, so `cargo deny check` passes.
 
 ## [0.0.8] - 2026-11-22
+
+Prepared but never tagged or published; these changes first ship in
+0.0.9.
 
 ### Added
 
