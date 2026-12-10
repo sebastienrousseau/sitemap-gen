@@ -1,18 +1,36 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# Release pipeline. Triggered by pushing a signed `v*` tag (e.g. `v0.0.7`)
-# or manually via `workflow_dispatch` (with optional `dry-run`).
+# Release pipeline. Triggered by pushing a signed, annotated `v*` tag
+# (e.g. `v0.0.9`); a manual `workflow_dispatch` run is always a dry run.
 #
 # Jobs:
-#   1. `preflight`: Verifies tag-to-manifest version coherence and dated
-#      CHANGELOG entry via `./scripts/release-preflight.sh`.
-#   2. `ci`: Runs cross-platform lint, check, and test gates via
-#      `sebastienrousseau/pipelines/.github/workflows/rust-ci.yml@main`.
-#   3. `release`: Cross-compiles release archives for Linux (glibc/musl,
-#      x86_64/aarch64), macOS (x86_64/aarch64), and Windows (x86_64 MSVC),
-#      attests build provenance (SLSA), generates and uploads an SPDX SBOM,
-#      creates the GitHub Release, and publishes `sitemap-gen` to crates.io
-#      via OIDC Trusted Publishing (`rust-lang/crates-io-auth-action`).
+#   1. `preflight`: verifies tag-to-manifest version coherence, a dated
+#      CHANGELOG entry and the release notes
+#      (`./scripts/release-preflight.sh` and
+#      `./scripts/verify-release-versions.sh`).
+#   2. `ci`: runs cross-platform lint, check, and test gates via the
+#      shared `rust-ci.yml`.
+#   3. `release`: the shared `release.yml` cross-compiles release
+#      archives for Linux (glibc/musl, x86_64/aarch64), macOS
+#      (x86_64/aarch64) and Windows (x86_64 MSVC), creates the GitHub
+#      Release as a draft with those archives and an SPDX SBOM, attests
+#      the archives, and publishes `sitemap-gen` to crates.io through
+#      Trusted Publishing (`rust-lang/crates-io-auth-action`): the job's
+#      GitHub OIDC identity is exchanged for a short-lived token, so no
+#      registry token is stored. crates.io checks that the token comes
+#      from this file, so it must keep the name `release.yml`.
+#   4. `release-page`: finishes the draft in the shape every repository
+#      in the family uses (the reference is passmcp v0.0.5): it adds the
+#      crate as crates.io serves it (checked against the registry's
+#      checksum and the tagged commit), CycloneDX SBOMs, a `.sha256`
+#      file and build provenance for every asset (Sigstore bundle and
+#      in-toto envelope), writes the page (Highlights from
+#      docs/release-notes/<version>.md, the generated What's Changed,
+#      the SHA-256 of every asset, the Full Changelog line), publishes
+#      the draft, and fails if the release holds any asset the checksum
+#      list does not. scripts/test-release-page.py runs these steps
+#      against stubs on every CI run. No other workflow in this
+#      repository uploads release assets.
 
 name: Release
 
@@ -20,11 +38,6 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
-    inputs:
-      dry-run:
-        description: 'Build artefacts and SBOM without creating a GitHub release or publishing to crates.io'
-        default: false
-        type: boolean
 
 concurrency:
   group: release-${{ github.ref }}
@@ -40,15 +53,17 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Verify version and tag coherence
         run: |
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             ./scripts/release-preflight.sh "${GITHUB_REF_NAME}"
+            ./scripts/verify-release-versions.sh "${GITHUB_REF_NAME}"
           else
             ./scripts/release-preflight.sh
+            ./scripts/verify-release-versions.sh
           fi
 
   # ── Gate 2: full cross-platform CI must pass before release ───────
@@ -57,13 +72,13 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: sebastienrousseau/pipelines/.github/workflows/rust-ci.yml@main
+    uses: sebastienrousseau/pipelines/.github/workflows/rust-ci.yml@15f83af79eb458b313b6f9578c95dd49934c03ef # main 2026-12-09
     with:
       rust-version: 'stable'
       run-coverage: false
       run-cross-platform: true
 
-  # ── Release: cross-compile, SBOM, provenance, crates.io publish ───
+  # ── Release: cross-compile, draft release, crates.io publish ──────
   release:
     needs: [preflight, ci]
     permissions:
@@ -71,10 +86,13 @@ jobs:
       id-token: write
       attestations: write
       packages: write
-    uses: sebastienrousseau/pipelines/.github/workflows/release.yml@main
+    uses: sebastienrousseau/pipelines/.github/workflows/release.yml@15f83af79eb458b313b6f9578c95dd49934c03ef # main 2026-12-09
     with:
       language: rust
-      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run || false }}
+      # Only a tag publishes. A manual run builds the archives and
+      # creates nothing: release-page below runs on tags only, so a
+      # non-dry manual run would leave a release without its page.
+      dry-run: ${{ github.event_name != 'push' }}
       # `rust-targets` MUST be a pure JSON-encoded array of `{target, os}`
       # objects (no YAML comments inside the block scalar) because the
       # reusable workflow calls `fromJson(inputs.rust-targets)`.
@@ -87,3 +105,172 @@ jobs:
           {"target":"aarch64-apple-darwin",      "os":"macos-latest"},
           {"target":"x86_64-pc-windows-msvc",    "os":"windows-latest"}
         ]
+
+  # ── Release page: checksums, SBOM, provenance, notes ──────────────
+  release-page:
+    name: GitHub release with checksums, SBOM and provenance
+    needs: release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      CRATE: sitemap-gen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-cyclonedx@0.5.10
+
+      # crates.io indexes asynchronously; the page attaches the archive
+      # crates.io serves, so it waits until there is one.
+      - name: Wait for crates.io
+        run: |
+          set -euo pipefail
+          v="${GITHUB_REF_NAME#v}"
+          ua="User-Agent: ${CRATE} release workflow (https://github.com/${GITHUB_REPOSITORY})"
+          for i in $(seq 1 30); do
+            if curl -sf -o /dev/null --connect-timeout 10 --max-time 20 -H "$ua" \
+              "https://crates.io/api/v1/crates/${CRATE}/${v}"; then
+              echo "${CRATE} ${v} is live"; exit 0
+            fi
+            echo "not indexed yet ($i/30)"; sleep 10
+          done
+          echo "::error::${CRATE} ${v} did not appear on crates.io after 30 checks"
+          exit 1
+
+      # The archive attached is the one crates.io serves, not a local
+      # repackage: its SHA-256 must equal the registry's checksum, and
+      # its .cargo_vcs_info.json must name the tagged commit, clean.
+      - name: Crate and SBOM
+        run: |
+          set -euo pipefail
+          v="${GITHUB_REF_NAME#v}"
+          ua="User-Agent: ${CRATE} release workflow (https://github.com/${GITHUB_REPOSITORY})"
+          mkdir -p dist
+          archive="${CRATE}-${v}.crate"
+          curl --fail --silent --show-error --location --proto '=https' -H "$ua" \
+            "https://static.crates.io/crates/${CRATE}/${archive}" --output "dist/${archive}"
+          expected="$(curl --fail --silent --show-error --proto '=https' -H "$ua" \
+            "https://crates.io/api/v1/crates/${CRATE}/${v}" \
+            | jq -er --arg c "$CRATE" --arg v "$v" '.version | select(.crate == $c and .num == $v) | .checksum | select(test("^[0-9a-f]{64}$"))')"
+          (cd dist && printf '%s  %s\n' "$expected" "$archive" | sha256sum --check --strict)
+          tar -xzOf "dist/${archive}" "${CRATE}-${v}/.cargo_vcs_info.json" \
+            | jq -e --arg sha "$GITHUB_SHA" '.git.sha1 == $sha and .git.dirty != true'
+          # Every feature on, so the SBOM lists each dependency a
+          # consumer can pull in (`gzip` adds flate2). CycloneDX JSON
+          # and XML, so a consumer can ingest either.
+          for fmt in json xml; do
+            cargo cyclonedx --all-features --spec-version 1.5 --format "${fmt}" --override-filename "${CRATE}-${v}.cdx"
+            mv "${CRATE}-${v}.cdx.${fmt}" dist/
+          done
+
+      # The shared release job left a draft holding the binary archives
+      # and its SPDX SBOM. They join dist/ so the checksum list, the
+      # provenance and the page cover every asset. Assets named
+      # <crate>-<version>.* are this job's own, left by an earlier
+      # attempt; they are rebuilt above and replaced on upload.
+      - name: Collect the draft's assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v="${GITHUB_REF_NAME#v}"
+          gh release download "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --dir draft
+          (cd draft && ls -1) | grep -vF "${CRATE}-${v}." | sort > draft-assets.txt || true
+          [ -s draft-assets.txt ] || { echo "::error::the draft release has no build assets"; exit 1; }
+          while read -r name; do
+            [ ! -e "dist/${name}" ] || { echo "::error::draft asset ${name} clashes with a page asset"; exit 1; }
+            mv "draft/${name}" dist/
+          done < draft-assets.txt
+          cat draft-assets.txt
+
+      - name: Checksum file
+        run: |
+          set -euo pipefail
+          v="${GITHUB_REF_NAME#v}"
+          (cd dist && sha256sum -- * > "../${CRATE}-${v}.sha256")
+          mv "${CRATE}-${v}.sha256" dist/
+          cat "dist/${CRATE}-${v}.sha256"
+
+      # SLSA provenance for every asset: who built it, from which
+      # commit, with which workflow. Verifiable with `gh attestation
+      # verify <file> --repo sebastienrousseau/sitemap-gen`.
+      - id: provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+
+      # The same attestation as release assets, so it can be checked
+      # without the GitHub API: the Sigstore bundle and its in-toto DSSE
+      # envelope, which OpenSSF Scorecard's Signed-Releases check reads
+      # as provenance.
+      - name: Attach the provenance
+        env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          v="${GITHUB_REF_NAME#v}"
+          cp "$BUNDLE" "dist/${CRATE}-${v}.sigstore.json"
+          jq -ce .dsseEnvelope "$BUNDLE" > "dist/${CRATE}-${v}.intoto.jsonl"
+
+      # The page: hand-written highlights from docs/release-notes, the
+      # generated pull-request list, and the checksums block.
+      - name: Compose the release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v="${GITHUB_REF_NAME#v}"
+          notes="docs/release-notes/${v}.md"
+          # The nearest tag behind this one, so a re-run after a later
+          # release still compares against the right base.
+          prev="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^")"
+          {
+            awk '/^## Highlights/{printing=1} printing && /^## / && !/^## Highlights/{exit} printing{print}' "$notes"
+            echo
+            gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+              -f tag_name="${GITHUB_REF_NAME}" -f previous_tag_name="${prev}" \
+              --jq .body | sed -n '/^## What.s Changed/,$p' | sed '/^\*\*Full Changelog/d'
+            echo
+            echo '## Checksums'
+            echo
+            echo 'SHA-256 of every asset attached to this release:'
+            echo
+            echo '```text'
+            (cd dist && sha256sum -- *)
+            echo '```'
+            echo
+            echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${prev}...${GITHUB_REF_NAME}"
+          } | cat -s > body.md
+          cat body.md
+
+      # Upload what the draft lacks, publish it with the page, then
+      # check that the release holds exactly the assets the checksum
+      # block lists.
+      - name: Publish the release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v="${GITHUB_REF_NAME#v}"
+          (cd dist && ls -1) | sort > page-assets.txt
+          mapfile -t new < <(comm -23 page-assets.txt draft-assets.txt)
+          (cd dist && gh release upload "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --clobber -- "${new[@]}")
+          gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+            --title "${CRATE} ${v}" --notes-file body.md --draft=false
+          gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+            --json assets --jq '.assets[].name' | sort > released-assets.txt
+          if ! diff -u page-assets.txt released-assets.txt; then
+            echo "::error::the release's assets differ from the checksum list"
+            exit 1
+          fi

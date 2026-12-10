@@ -2,8 +2,8 @@
 
 #![doc = include_str!("../README.md")]
 #![doc(
-    html_favicon_url = "https://kura.pro/sitemap-gen/images/favicon.ico",
-    html_logo_url = "https://kura.pro/sitemap-gen/images/logos/sitemap-gen.svg",
+    html_favicon_url = "https://cloudcdn.pro/sitemap-gen/v1/favicon.ico",
+    html_logo_url = "https://cloudcdn.pro/sitemap-gen/v1/logos/sitemap-gen.svg",
     html_root_url = "https://docs.rs/sitemap-gen"
 )]
 #![crate_name = "sitemap_gen"]

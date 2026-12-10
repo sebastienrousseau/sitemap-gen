@@ -55,7 +55,7 @@ while IFS= read -r hit; do
   [ -n "$hit" ] || continue
   got=$(sed -E 's/.*"=?([0-9]+\.[0-9]+\.[0-9]+)".*/\1/' <<<"${hit#*:*:}")
   same "$got" "$version" "${hit%%:*} snippet $got" "${hit%%:*}: install snippet names $got, Cargo.toml says $version"
-done < <(git ls-files '*.md' | grep -vE '^(CHANGELOG\.md|RELEASE|docs/releases/)' | xargs grep -nE "$pattern" /dev/null || true)
+done < <(git ls-files '*.md' | grep -vE '^(CHANGELOG\.md|RELEASE|docs/releases/|docs/release-notes/)' | xargs grep -nE "$pattern" /dev/null || true)
 
 if [ -f CITATION.cff ]; then
   c=$(sed -n 's/^version: *//p' CITATION.cff)

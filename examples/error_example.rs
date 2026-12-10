@@ -28,7 +28,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 fn url_error_example() -> Result<(), SitemapError> {
     println!("🦀 URL Parsing Error Example");
     println!("---------------------------------------------");
-    let invalid_url = "htp:/example.com";
+    // No scheme: `Url::parse` rejects it (`htp:/example.com` would parse,
+    // as a URL with the scheme `htp`).
+    let invalid_url = "example com/no scheme";
     let result = invalid_url.parse::<url::Url>();
     match result {
         Ok(_) => {

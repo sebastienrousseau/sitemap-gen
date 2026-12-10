@@ -78,7 +78,9 @@ fn handle_invalid_url_error() -> SitemapResult<()> {
     println!("\n🦀 Handling Invalid URL Error");
     println!("---------------------------------------------");
 
-    let invalid_url = "htp:/example.com";
+    // No scheme: `Url::parse` rejects it (`htp:/example.com` would parse,
+    // as a URL with the scheme `htp`).
+    let invalid_url = "example com/no scheme";
     let result = Url::parse(invalid_url);
 
     match result {
