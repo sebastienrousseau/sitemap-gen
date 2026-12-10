@@ -134,10 +134,11 @@ elided_lifetimes_in_paths = "allow"
 non_camel_case_types = "allow"
 non_upper_case_globals = "allow"
 trivial_bounds = "allow"
-unsafe_code = "allow"
 
 ## Forbid
 missing_debug_implementations = "forbid"
+# No unsafe code in the library, the CLI, the examples or the tests.
+unsafe_code = "forbid"
 non_ascii_idents = "forbid"
 unreachable_pub = "forbid"
 
