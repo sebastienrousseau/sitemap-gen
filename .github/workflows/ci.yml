@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: sebastienrousseau/pipelines/.github/workflows/rust-ci.yml@main
+    uses: sebastienrousseau/pipelines/.github/workflows/rust-ci.yml@15f83af79eb458b313b6f9578c95dd49934c03ef # main 2026-12-09
     with:
       rust-version: 'stable'
       # Coverage disabled on this branch — tarpaulin's instrumented
@@ -25,7 +25,7 @@ jobs:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   security:
-    uses: sebastienrousseau/pipelines/.github/workflows/security.yml@main
+    uses: sebastienrousseau/pipelines/.github/workflows/security.yml@15f83af79eb458b313b6f9578c95dd49934c03ef # main 2026-12-09
     with:
       language: rust
 
@@ -38,7 +38,7 @@ jobs:
       actions: read
       pages: write
       id-token: write
-    uses: sebastienrousseau/pipelines/.github/workflows/docs.yml@main
+    uses: sebastienrousseau/pipelines/.github/workflows/docs.yml@15f83af79eb458b313b6f9578c95dd49934c03ef # main 2026-12-09
     with:
       type: rust
       redirect-crate: sitemap_gen
@@ -46,15 +46,41 @@ jobs:
       domain: docs.sitemap-gen.co
     secrets: inherit
 
-  # Every version-bearing file must name Cargo.toml's version, so a tag
-  # can never again ship with the previous one (see the script).
-  release-preflight:
-    name: Release preflight
+  # Every version-bearing file must agree with Cargo.toml, and the
+  # release notes the release page is built from must exist, so a tag
+  # can never again ship with the previous version or without notes.
+  # The release workflow's page steps run here against stub tools.
+  versions:
+    name: Release versions
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: ./scripts/release-preflight.sh
+      - name: Verify release versions
+        run: bash scripts/verify-release-versions.sh
+      - name: Release preflight
+        run: ./scripts/release-preflight.sh
+      - name: Test the release-page steps
+        run: python3 -I scripts/test-release-page.py
+
+  # The published rust-version must keep building: without this job a
+  # dependency update can raise the real floor unnoticed.
+  msrv:
+    name: MSRV (1.89.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: 1.89.0 # MSRV, must equal rust-version in Cargo.toml
+      - name: Check every target with the MSRV toolchain
+        run: cargo check --locked --all-targets --all-features
