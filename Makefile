@@ -60,6 +60,30 @@ outdated: ensure-cargo-outdated ## Check for outdated dependencies for the root 
 	@echo "Checking for outdated dependencies..."
 	@cargo outdated --root-deps-only
 
+# Run the CI gates that need no network: format, versions, lint, docs, tests, deny.
+.PHONY: ci
+ci: ## Run the local CI gates (format, versions, clippy, docs, tests, cargo deny).
+	@cargo fmt --all -- --check
+	@bash scripts/verify-release-versions.sh
+	@cargo clippy --all-targets --all-features -- -D warnings
+	@cargo clippy --all-targets --no-default-features -- -D warnings
+	@RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps
+	@cargo test --all-features
+	@cargo test --no-default-features
+	@cargo deny check
+
+# Version agreement, and the release workflow's page steps against stubs.
+.PHONY: versions
+versions: ## Verify versions against Cargo.toml and test the release-page steps.
+	@bash scripts/verify-release-versions.sh
+	@bash scripts/release-preflight.sh
+	@python3 -I scripts/test-release-page.py
+
+# Record the README's terminal demo with VHS (needs vhs, ttyd and ffmpeg).
+.PHONY: demo
+demo: ## Generate the terminal demo GIF (.github/demo.gif) using VHS.
+	vhs .github/demo.tape
+
 # Installation checks and setups
 .PHONY: ensure-clippy ensure-rustfmt ensure-cargo-fix ensure-cargo-deny ensure-cargo-outdated
 ensure-clippy:

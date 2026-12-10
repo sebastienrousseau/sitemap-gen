@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="https://cloudcdn.pro/sitemap-gen/v1/images/demo.webp" alt="sitemap-gen examples running in a terminal: a sitemap built and serialised with its 50,000-entry limit, URL normalisation, and 120,000 URLs split into three sitemaps and a sitemap index" width="100%" />
+  <img src="https://cloudcdn.pro/sitemap-gen/v1/images/demo.webp" alt="sitemap-gen examples running in a terminal: a sitemap serialised to XML, date and URL errors, the 50,000-entry limit, and 120,000 URLs split into three gzipped sitemaps and a sitemap index" width="100%" />
 </p>
 
 ---
@@ -363,8 +363,8 @@ and runs with `cargo run --example <name>`.
 | `main_example` | The CLI's steps without the CLI |
 | `error_example` | Each `SitemapError` variant and its message |
 
-The demo at the top of this README runs `sitemap_example`,
-`utils_example` and `index_example`:
+The demo at the top of this README runs `lib_example`,
+`sitemap_example` and `index_example`:
 [`.github/demo.tape`](https://github.com/sebastienrousseau/sitemap-gen/blob/main/.github/demo.tape),
 recorded with `make demo` ([VHS](https://github.com/charmbracelet/vhs)).
 
