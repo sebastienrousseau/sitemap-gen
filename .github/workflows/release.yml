@@ -72,7 +72,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: sebastienrousseau/pipelines/.github/workflows/rust-ci.yml@15f83af79eb458b313b6f9578c95dd49934c03ef # main 2026-12-09
+    uses: sebastienrousseau/pipelines/.github/workflows/rust-ci.yml@bc5f32fbf640915cb3fb56a9cf907f308f80fcc6 # main 2026-12-09
     with:
       rust-version: 'stable'
       run-coverage: false
@@ -86,7 +86,7 @@ jobs:
       id-token: write
       attestations: write
       packages: write
-    uses: sebastienrousseau/pipelines/.github/workflows/release.yml@15f83af79eb458b313b6f9578c95dd49934c03ef # main 2026-12-09
+    uses: sebastienrousseau/pipelines/.github/workflows/release.yml@bc5f32fbf640915cb3fb56a9cf907f308f80fcc6 # main 2026-12-09
     with:
       language: rust
       # Only a tag publishes. A manual run builds the archives and
@@ -127,7 +127,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-cyclonedx@0.5.10
 
