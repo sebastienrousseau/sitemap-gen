@@ -74,7 +74,8 @@ URLs that are not
 .B http
 or
 .B https
-are left out, and so are the second and later copies of a URL.
+are left out, and a message on the standard error says how many.
+The second and later copies of a URL are left out too.
 The part of a URL after
 .B #
 is removed.

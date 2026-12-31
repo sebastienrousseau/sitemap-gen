@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run without any `http` or `https` URL fails. It wrote a sitemap
   without entries, which the sitemap schema does not allow, and ended
   with 0.
+- URLs that are neither `http` nor `https` are counted in a message on
+  the standard error when the sitemap is written without them, such as
+  `sitemap-gen: 2 of 3 URLs left out: not http or https.` They were left
+  out in silence. The exit status stays 0.
 - A line of the input file that is not UTF-8 is an error. It was left
   out in silence.
 - A folder given as input file is an error. The program kept reading it

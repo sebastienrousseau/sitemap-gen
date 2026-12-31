@@ -78,6 +78,24 @@ fn a_written_sitemap_ends_with_0_in_silence() {
 }
 
 #[test]
+fn urls_that_are_left_out_are_counted_in_a_message() {
+    let (folder, sitemap) = folder_with(
+        b"https://a.example/\n\nftp://a.example/\nmailto:a@a.example\n",
+    );
+    let end = ending_of(
+        folder.path(),
+        &["generate", "-o", "sitemap.xml", "-i", "urls.txt"],
+    );
+    assert_eq!(end.status, Some(0), "{}", end.message);
+    assert_eq!(
+        end.message,
+        "sitemap-gen: 2 of 3 URLs left out: not http or https.\n"
+    );
+    let xml = fs::read_to_string(sitemap).unwrap();
+    assert_eq!(xml.matches("<loc>").count(), 1, "{xml}");
+}
+
+#[test]
 fn no_command_ends_with_2_and_shows_the_help() {
     let folder = TempDir::new().unwrap();
     let end = ending_of(folder.path(), &[]);

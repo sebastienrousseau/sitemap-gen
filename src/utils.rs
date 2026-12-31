@@ -96,7 +96,11 @@ pub fn generate_sitemap(
     let output_file = matches.get_one::<String>("output").unwrap();
     let verbose = matches.get_flag("verbose");
 
-    let urls = normalize_urls(requested_urls(matches)?);
+    let requested = requested_urls(matches)?;
+    let count = requested.len();
+    let left_out =
+        requested.iter().filter(|url| !is_valid_url(url)).count();
+    let urls = normalize_urls(requested);
     if urls.is_empty() {
         // The schema of sitemaps asks for at least one URL.
         return Err(SitemapError::CustomError(
@@ -132,6 +136,11 @@ pub fn generate_sitemap(
 
     let xml = sitemap.to_xml()?;
     write_output(&xml, output_file)?;
+    if left_out > 0 {
+        eprintln!(
+            "sitemap-gen: {left_out} of {count} URLs left out: not http or https."
+        );
+    }
 
     info!("Sitemap generated successfully: {}", output_file);
     Ok(())
