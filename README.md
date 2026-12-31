@@ -72,14 +72,14 @@ Or pin explicitly in `Cargo.toml`:
 
 ```toml
 [dependencies]
-sitemap-gen = "0.0.10"
+sitemap-gen = "0.0.11"
 ```
 
 With gzip output for `.xml.gz` files:
 
 ```toml
 [dependencies]
-sitemap-gen = { version = "0.0.10", features = ["gzip"] }
+sitemap-gen = { version = "0.0.11", features = ["gzip"] }
 ```
 
 ### As a command-line tool
@@ -308,7 +308,9 @@ one URL per line (blank lines skipped). It drops URLs that are not
 `http` or `https`, removes fragments, drops duplicates keeping the
 first, dates every entry with today's date, and gives all of them the
 one `--changefreq`. More than 50,000 URLs, an invalid URL or an unknown
-frequency ends it with an error and exit status 1.
+frequency ends it with an error and exit status 1. A message on the
+standard error says how many URLs were not `http` or `https`; the exit
+status stays 0 as long as one URL is left to write.
 
 ### Modules
 

@@ -9,6 +9,10 @@ repository, please report it to us as described below.
 
 ## Reporting Security Issues
 
+Report a vulnerability in private, never in a public issue:
+<https://github.com/sebastienrousseau/sitemap-gen/security/advisories/new>.
+Only the latest release on crates.io receives security fixes.
+
 Please include the requested information listed below (as much as you
 can provide) to help us better understand the nature and scope of the
 possible issue:

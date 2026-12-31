@@ -71,7 +71,6 @@ jobs:
     needs: preflight
     permissions:
       contents: read
-      security-events: write
     uses: sebastienrousseau/pipelines/.github/workflows/rust-ci.yml@bc5f32fbf640915cb3fb56a9cf907f308f80fcc6 # main 2026-12-09
     with:
       rust-version: 'stable'
@@ -85,7 +84,6 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-      packages: write
     uses: sebastienrousseau/pipelines/.github/workflows/release.yml@bc5f32fbf640915cb3fb56a9cf907f308f80fcc6 # main 2026-12-09
     with:
       language: rust
@@ -127,7 +125,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
-      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
+      - uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2.91.11
         with:
           tool: cargo-cyclonedx@0.5.10
 

@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.11]
+
+### Fixed
+
+- **`sitemap-gen` without a command** shows its help on the standard
+  error and ends with 2. It did nothing and ended with 0.
+- **A failure is a sentence that names the text or the file**, such as
+  `sitemap-gen: "nope" is not a valid URL: relative URL without a base`.
+  It was the Rust value `Error: UrlError(RelativeUrlWithoutBase)`.
+- A run without any `http` or `https` URL fails. It wrote a sitemap
+  without entries, which the sitemap schema does not allow, and ended
+  with 0.
+- URLs that are neither `http` nor `https` are counted in a message on
+  the standard error when the sitemap is written without them, such as
+  `sitemap-gen: 2 of 3 URLs left out: not http or https.` They were left
+  out in silence. The exit status stays 0.
+- A line of the input file that is not UTF-8 is an error. It was left
+  out in silence.
+- A folder given as input file is an error. The program kept reading it
+  and never ended.
+
+### Changed
+
+- `utils::read_urls_from_file` and `utils::generate_sitemap` return the
+  new `SitemapError::InvalidUrl`, which holds the text, where they
+  returned `SitemapError::UrlError`.
+- Dependencies: thiserror 2.0.27 and flate2 1.2.0 (Dependabot #65), and
+  taiki-e/install-action 2.91.11 in the release workflow (#63).
+
 ## [0.0.10]
 
 ### Added

@@ -8,6 +8,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Every job reads the repository and nothing else. A job that calls a
+# shared workflow which asks for more names it itself.
+permissions:
+  contents: read
+
 jobs:
   ci:
     uses: sebastienrousseau/pipelines/.github/workflows/rust-ci.yml@bc5f32fbf640915cb3fb56a9cf907f308f80fcc6 # main 2026-12-09
@@ -25,6 +30,10 @@ jobs:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   security:
+    # security.yml has a job that uploads code-scanning results.
+    permissions:
+      contents: read
+      security-events: write
     uses: sebastienrousseau/pipelines/.github/workflows/security.yml@bc5f32fbf640915cb3fb56a9cf907f308f80fcc6 # main 2026-12-09
     with:
       language: rust
