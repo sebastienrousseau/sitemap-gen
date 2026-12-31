@@ -72,14 +72,14 @@ Or pin explicitly in `Cargo.toml`:
 
 ```toml
 [dependencies]
-sitemap-gen = "0.0.10"
+sitemap-gen = "0.0.11"
 ```
 
 With gzip output for `.xml.gz` files:
 
 ```toml
 [dependencies]
-sitemap-gen = { version = "0.0.10", features = ["gzip"] }
+sitemap-gen = { version = "0.0.11", features = ["gzip"] }
 ```
 
 ### As a command-line tool
