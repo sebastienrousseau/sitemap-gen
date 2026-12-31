@@ -67,6 +67,24 @@ jobs:
       - name: Test the release-page steps
         run: python3 -I scripts/test-release-page.py
 
+  # Installs into an empty folder and fails when the program has no
+  # manual page there, or when man has a warning about one.
+  man:
+    name: Manual pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - name: Install into an empty folder and check the pages
+        run: make man-check
+
   # The published rust-version must keep building: without this job a
   # dependency update can raise the real floor unnoticed.
   msrv:

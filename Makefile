@@ -79,6 +79,36 @@ versions: ## Verify versions against Cargo.toml and test the release-page steps.
 	@bash scripts/release-preflight.sh
 	@python3 -I scripts/test-release-page.py
 
+# The manual pages come from the definition of the command line
+# (examples/gen_man.rs); nothing generated is committed.
+PREFIX  ?= /usr/local
+BINDIR  ?= $(PREFIX)/bin
+MANDIR  ?= $(PREFIX)/share/man/man1
+INSTALL ?= install
+
+.PHONY: man
+man: ## Write the manual pages to target/man.
+	@rm -rf target/man
+	@cargo run --quiet --locked --example gen_man -- target/man
+
+.PHONY: install
+install: man ## Install the program and its manual pages under PREFIX.
+	cargo build --release --locked --bin sitemap-gen
+	$(INSTALL) -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(MANDIR)"
+	$(INSTALL) -m 755 target/release/sitemap-gen "$(DESTDIR)$(BINDIR)/sitemap-gen"
+	$(INSTALL) -m 644 target/man/*.1 "$(DESTDIR)$(MANDIR)"
+
+.PHONY: uninstall
+uninstall: ## Remove what install put there.
+	rm -f "$(DESTDIR)$(BINDIR)/sitemap-gen" "$(DESTDIR)$(MANDIR)/sitemap-gen.1" \
+	  "$(DESTDIR)$(MANDIR)"/sitemap-gen-*.1
+
+.PHONY: man-check
+man-check: ## Install into an empty folder and check the manual pages there.
+	@rm -rf target/stage
+	@$(MAKE) DESTDIR=target/stage PREFIX=/usr install
+	@./scripts/check-man.sh target/stage/usr
+
 # Record the README's terminal demo with VHS (needs vhs, ttyd and ffmpeg).
 .PHONY: demo
 demo: ## Generate the terminal demo GIF (.github/demo.gif) using VHS.

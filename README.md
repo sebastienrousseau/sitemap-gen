@@ -72,14 +72,14 @@ Or pin explicitly in `Cargo.toml`:
 
 ```toml
 [dependencies]
-sitemap-gen = "0.0.9"
+sitemap-gen = "0.0.10"
 ```
 
 With gzip output for `.xml.gz` files:
 
 ```toml
 [dependencies]
-sitemap-gen = { version = "0.0.9", features = ["gzip"] }
+sitemap-gen = { version = "0.0.10", features = ["gzip"] }
 ```
 
 ### As a command-line tool
@@ -88,6 +88,10 @@ sitemap-gen = { version = "0.0.9", features = ["gzip"] }
 cargo install sitemap-gen
 sitemap-gen generate -o sitemap.xml -u https://example.com/ -u https://example.com/about
 ```
+
+`make install` in a clone installs the program with its manual pages
+(`man sitemap-gen`); it takes `PREFIX` and `DESTDIR`. `cargo install`
+cannot install them.
 
 ### Build from source
 

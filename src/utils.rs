@@ -21,9 +21,8 @@ pub const DEFAULT_CHANGE_FREQ: &str = "weekly";
 /// This function defines all the possible arguments and options
 /// for the sitemap generator CLI.
 pub fn create_cli() -> Command {
-    Command::new("Sitemap Generator")
+    Command::new("sitemap-gen")
         .version(env!("CARGO_PKG_VERSION"))
-        .author("Your Name <your.email@example.com>")
         .about("Generates XML sitemaps")
         .subcommand(
             Command::new("generate")

@@ -4,7 +4,7 @@
 
 [package]
 name = "sitemap-gen"
-version = "0.0.9"
+version = "0.0.10"
 edition = "2021"
 rust-version = "1.89.0"
 license = "MIT OR Apache-2.0"
@@ -70,6 +70,7 @@ version_check = "0.9"
 
 [dev-dependencies]
 # Dependencies required for testing and development.
+clap_mangen = "0.3.4" # The manual pages (examples/gen_man.rs)
 criterion = "0.8"
 assert_fs = "1.1"
 predicates = "3.1"
