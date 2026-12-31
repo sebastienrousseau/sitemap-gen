@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.10]
+
+### Added
+
+- **Manual pages**: `man sitemap-gen` and `man sitemap-gen-generate`.
+  `make man` writes them from the definition of the command line.
+  `make install` and `make uninstall` are new, take `PREFIX` and
+  `DESTDIR`, and include the pages; `make man-check`, which CI runs,
+  installs into an empty folder and fails when a page is missing or
+  `man` warns.
+
+### Changed
+
+- `sitemap-gen --version` prints `sitemap-gen` and the version, where it
+  printed `Sitemap Generator`. The placeholder author in
+  `utils::create_cli` is gone.
+- Dependencies: thiserror 2.0.24, and taiki-e/install-action 2.91.8 in
+  the release workflow.
+
 ## [0.0.9] - 2026-12-10
 
 0.0.8 was never tagged or published, so this is the first release on
