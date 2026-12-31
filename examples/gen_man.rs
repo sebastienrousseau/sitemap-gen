@@ -24,18 +24,18 @@ const PROGRAM: &str = r#".SH EXIT STATUS
 .TP
 .B 0
 The sitemap was written, or the help text or version was printed.
-Without a command,
-.B sitemap\-gen
-does nothing and ends with 0 too.
 .TP
 .B 1
 The sitemap could not be made: a URL or the change frequency is not valid,
-there is no URL, there are more than 50,000, or a file cannot be read or
-written.
+there is no
+.B http
+or
+.B https
+URL, there are more than 50,000, or a file cannot be read or written.
 The reason is on the standard error.
 .TP
 .B 2
-An argument is wrong or missing.
+The command or an argument is wrong or missing.
 .SH ENVIRONMENT
 .TP
 .B RUST_LOG

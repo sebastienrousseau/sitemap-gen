@@ -39,30 +39,38 @@
 //! ```
 
 use sitemap_gen::utils::{create_cli, generate_sitemap};
-use sitemap_gen::SitemapResult;
+use sitemap_gen::SitemapError;
+use std::process::ExitCode;
 
 /// The main entry point for the Sitemap Generator CLI.
 ///
-/// This function sets up the command-line interface, parses arguments,
-/// and orchestrates the sitemap generation process.
-///
-/// # Errors
-///
-/// This function will return an error if:
-/// - There are issues parsing command-line arguments
-/// - There are problems reading input files
-/// - Sitemap generation fails
-/// - Writing output files fails
-fn main() -> SitemapResult<()> {
+/// Ends with 0 when the sitemap was written, or the help text or version
+/// was printed. Ends with 1 and a sentence on the standard error when the
+/// sitemap could not be made. clap ends the program with 2 when a command
+/// or argument is wrong or missing.
+fn main() -> ExitCode {
     env_logger::init();
 
     let matches = create_cli().get_matches();
+    let result = matches
+        .subcommand_matches("generate")
+        .map_or(Ok(()), generate_sitemap);
 
-    if let Some(matches) = matches.subcommand_matches("generate") {
-        generate_sitemap(matches)?;
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("sitemap-gen: {}", sentence(&error));
+            ExitCode::FAILURE
+        }
     }
+}
 
-    Ok(())
+/// What `error` says to a person.
+fn sentence(error: &SitemapError) -> String {
+    match error {
+        SitemapError::CustomError(text) => text.clone(),
+        other => other.to_string(),
+    }
 }
 
 #[cfg(test)]
@@ -115,8 +123,8 @@ mod tests {
 
         // Assert against the actual error message
         assert!(
-            stderr.contains("UrlError(RelativeUrlWithoutBase)"),
-            "Expected error about relative URL without base"
+            stderr.contains("\"invalid-url\" is not a valid URL"),
+            "Expected an error that names the text"
         );
     }
 

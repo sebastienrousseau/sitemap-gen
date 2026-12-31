@@ -38,6 +38,15 @@ pub enum SitemapError {
     #[error("URL error: {0}")]
     UrlError(#[from] url::ParseError),
 
+    /// A text that should be a URL is not one.
+    #[error("\"{url}\" is not a valid URL: {source}")]
+    InvalidUrl {
+        /// The text.
+        url: String,
+        /// Why it is not a URL.
+        source: url::ParseError,
+    },
+
     /// Error occurred during I/O operations.
     #[error("I/O error: {0}")]
     IoError(#[from] std::io::Error),
@@ -77,7 +86,7 @@ impl SitemapError {
             SitemapError::XmlWriteError(_) => "Error occurred while writing XML data",
             SitemapError::XmlParseError(_) => "Error occurred while parsing XML data",
             SitemapError::DateError(_) => "Error occurred while parsing or formatting dates",
-            SitemapError::UrlError(_) => "Error occurred while parsing URLs",
+            SitemapError::UrlError(_) | SitemapError::InvalidUrl { .. } => "Error occurred while parsing URLs",
             SitemapError::IoError(_) => "Error occurred during file or network operations",
             SitemapError::EncodingError(_) => "Error occurred during UTF-8 string encoding or decoding",
             SitemapError::InvalidChangeFreq(_) => "An invalid change frequency value was provided",

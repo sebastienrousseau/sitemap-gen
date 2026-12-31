@@ -24,6 +24,8 @@ pub fn create_cli() -> Command {
     Command::new("sitemap-gen")
         .version(env!("CARGO_PKG_VERSION"))
         .about("Generates XML sitemaps")
+        .subcommand_required(true)
+        .arg_required_else_help(true)
         .subcommand(
             Command::new("generate")
                 .about("Generates a sitemap")
@@ -83,7 +85,8 @@ pub fn create_cli() -> Command {
 ///
 /// This function will return an error if:
 /// - There are issues reading input files
-/// - URL parsing fails
+/// - A URL is not valid
+/// - No `http` or `https` URL is left to write
 /// - The number of URLs exceeds the maximum limit
 /// - Sitemap generation fails
 /// - Writing output files fails
@@ -93,74 +96,38 @@ pub fn generate_sitemap(
     let output_file = matches.get_one::<String>("output").unwrap();
     let verbose = matches.get_flag("verbose");
 
-    let urls = if let Some(input_file) =
-        matches.get_one::<String>("input")
-    {
-        read_urls_from_file(input_file)?
-    } else if let Some(url_values) = matches.get_many::<String>("url") {
-        url_values
-            .map(|s| Url::parse(s).map_err(SitemapError::UrlError))
-            .collect::<Result<Vec<Url>, SitemapError>>()?
-    } else {
+    let urls = normalize_urls(requested_urls(matches)?);
+    if urls.is_empty() {
+        // The schema of sitemaps asks for at least one URL.
         return Err(SitemapError::CustomError(
-            "No URLs provided. Use either -u or -i option.".to_string(),
+            "There is no http or https URL to write, so there is no sitemap."
+                .to_string(),
         ));
-    };
-
-    let urls = normalize_urls(urls);
-
+    }
     if urls.len() > MAX_URLS {
         return Err(SitemapError::MaxUrlLimitExceeded(urls.len()));
     }
 
-    let default_change_freq = DEFAULT_CHANGE_FREQ.to_string();
-    let changefreq_str = matches
+    let changefreq = matches
         .get_one::<String>("changefreq")
-        .unwrap_or(&default_change_freq);
-    let changefreq = changefreq_str.parse::<ChangeFreq>()?;
+        .map_or(DEFAULT_CHANGE_FREQ, String::as_str)
+        .parse::<ChangeFreq>()?;
 
+    let progress = verbose.then(|| progress_bar(urls.len()));
     let mut sitemap = Sitemap::new();
-
-    let progress_bar = if verbose {
-        let pb = ProgressBar::new(urls.len() as u64);
-        pb.set_style(
-            ProgressStyle::default_bar()
-                .template("[{elapsed_precise}] {bar:40.cyan/blue} {pos:>7}/{len:7} {msg}")
-                .unwrap()
-                .progress_chars("██-"),
-        );
-        Some(pb)
-    } else {
-        None
-    };
-
-    for (index, url) in urls.iter().enumerate() {
-        if let Some(pb) = &progress_bar {
-            pb.set_message(format!("Processing: {}", url));
-            pb.inc(1);
-        } else if verbose {
-            info!(
-                "Processing URL {}/{}: {}",
-                index + 1,
-                urls.len(),
-                url
-            );
+    for url in urls {
+        if let Some(bar) = &progress {
+            bar.set_message(format!("Processing: {url}"));
+            bar.inc(1);
         }
-
-        let entry = SiteMapData {
-            loc: url.clone(),
+        sitemap.add_entry(SiteMapData {
+            loc: url,
             lastmod: format_date(dtt_now!()),
             changefreq,
-        };
-        sitemap.add_entry(entry)?;
+        })?;
     }
-
-    if let Some(pb) = progress_bar {
-        pb.finish_with_message("Sitemap generation complete");
-    }
-
-    if verbose {
-        info!("Writing sitemap to file...");
+    if let Some(bar) = progress {
+        bar.finish_with_message("Sitemap generation complete");
     }
 
     let xml = sitemap.to_xml()?;
@@ -168,6 +135,50 @@ pub fn generate_sitemap(
 
     info!("Sitemap generated successfully: {}", output_file);
     Ok(())
+}
+
+/// The URLs that the command line names, or that stand in the file it
+/// names.
+fn requested_urls(
+    matches: &clap::ArgMatches,
+) -> SitemapResult<Vec<Url>> {
+    if let Some(input_file) = matches.get_one::<String>("input") {
+        read_urls_from_file(input_file)
+    } else if let Some(texts) = matches.get_many::<String>("url") {
+        texts.map(|text| parse_url(text)).collect()
+    } else {
+        Err(SitemapError::CustomError(
+            "No URLs provided. Use either -u or -i option.".to_string(),
+        ))
+    }
+}
+
+/// The bar that shows how many of `count` URLs are done.
+fn progress_bar(count: usize) -> ProgressBar {
+    let bar = ProgressBar::new(count as u64);
+    bar.set_style(
+        ProgressStyle::default_bar()
+            .template("[{elapsed_precise}] {bar:40.cyan/blue} {pos:>7}/{len:7} {msg}")
+            .unwrap()
+            .progress_chars("██-"),
+    );
+    bar
+}
+
+/// Parses `text`, and names it in the error if it is not a URL.
+fn parse_url(text: &str) -> SitemapResult<Url> {
+    Url::parse(text).map_err(|source| SitemapError::InvalidUrl {
+        url: text.to_string(),
+        source,
+    })
+}
+
+/// `error` as a [`SitemapError`] that names `file`.
+fn file_error(file: &str, error: &io::Error) -> SitemapError {
+    SitemapError::IoError(io::Error::new(
+        error.kind(),
+        format!("{file}: {error}"),
+    ))
 }
 
 /// Reads URLs from a file, one URL per line.
@@ -183,31 +194,17 @@ pub fn generate_sitemap(
 /// - There are issues reading lines from the file
 /// - Any of the URLs in the file are invalid
 pub fn read_urls_from_file(filename: &str) -> SitemapResult<Vec<Url>> {
-    let file = File::open(filename).map_err(SitemapError::IoError)?;
-    let reader = io::BufReader::new(file);
+    let failed = |error| file_error(filename, &error);
+    let file = File::open(filename).map_err(failed)?;
 
-    reader
-        .lines()
-        .enumerate()
-        .filter_map(|(index, line)| {
-            let line = line.ok()?;
-            if line.trim().is_empty() {
-                return None;
-            }
-            match Url::parse(&line) {
-                Ok(url) => Some(Ok(url)),
-                Err(e) => {
-                    warn!(
-                        "Invalid URL on line {}: '{}'. Error: {}",
-                        index + 1,
-                        line,
-                        e
-                    );
-                    Some(Err(SitemapError::UrlError(e)))
-                }
-            }
-        })
-        .collect()
+    let mut urls = Vec::new();
+    for line in io::BufReader::new(file).lines() {
+        let line = line.map_err(failed)?;
+        if !line.trim().is_empty() {
+            urls.push(parse_url(&line)?);
+        }
+    }
+    Ok(urls)
 }
 
 /// Normalizes a list of URLs to avoid duplicates.
@@ -275,11 +272,9 @@ pub fn is_valid_url(url: &Url) -> bool {
 /// - The output file cannot be created
 /// - There are issues writing to the file
 pub fn write_output(xml: &str, output_file: &str) -> SitemapResult<()> {
-    let mut file =
-        File::create(output_file).map_err(SitemapError::IoError)?;
-    file.write_all(xml.as_bytes())
-        .map_err(SitemapError::IoError)?;
-    Ok(())
+    File::create(output_file)
+        .and_then(|mut file| file.write_all(xml.as_bytes()))
+        .map_err(|error| file_error(output_file, &error))
 }
 
 /// Formats a DateTime object into a string suitable for sitemap use.
